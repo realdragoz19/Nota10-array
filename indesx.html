@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vizualizator Array C++ PRO</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+            --highlight: #eab308;
+            --purple: #a855f7;
+            --box-size: 55px; /* Micșorat pentru a încăpea 15 elemente */
+            --box-gap: 10px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1.2fr 1.5fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls { display: flex; flex-direction: column; gap: 12px; }
+        
+        .control-group {
+            display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+            background: #0f172a; padding: 10px; border-radius: 8px;
+        }
+
+        input {
+            width: 50px; padding: 8px; border: 1px solid #334155;
+            border-radius: 4px; background: #1e293b; color: white;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 8px 10px; border: none; border-radius: 6px;
+            cursor: pointer; font-weight: bold; color: white; font-size: 13px;
+            transition: 0.2s; flex-grow: 1;
+        }
+        button:hover { opacity: 0.8; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-add { background-color: var(--success); }
+        .btn-del { background-color: var(--danger); }
+        .btn-action { background-color: var(--accent); }
+        .btn-special { background-color: var(--purple); }
+
+        .visualization {
+            grid-column: 1 / -1;
+            background-color: var(--panel-bg);
+            padding: 40px 20px;
+            border-radius: 12px;
+            overflow-x: auto;
+            position: relative;
+            min-height: 120px;
+        }
+
+        .array-container {
+            position: relative;
+            height: var(--box-size);
+            width: 100%;
+        }
+
+        .array-box {
+            position: absolute;
+            width: var(--box-size);
+            height: var(--box-size);
+            background-color: var(--accent);
+            display: flex;
+            align-items: center; justify-content: center;
+            border-radius: 8px;
+            /* ANIMAȚII MAI RAPIDE (0.3s în loc de 0.6s) */
+            transition: all 0.3s ease-in-out; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+        }
+
+        .array-box.mark-delete { background-color: var(--danger); }
+        .array-box.mark-check { background-color: var(--highlight); }
+        .array-box.mark-check .val-text { color: black; }
+        .array-box.mark-new { background-color: var(--success); }
+
+        .val-text {
+            font-size: 22px; font-weight: bold; color: white; transition: color 0.3s;
+        }
+
+        .index-label {
+            position: absolute; top: 4px; left: 5px;
+            font-size: 11px; color: rgba(255, 255, 255, 0.7);
+            font-weight: bold; font-family: monospace;
+        }
+
+        .code-panel {
+            background: #020617; padding: 15px 0; border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace; font-size: 14px;
+            overflow-x: auto; height: 350px; overflow-y: auto;
+        }
+
+        .code-line {
+            padding: 2px 15px; color: #94a3b8; border-left: 4px solid transparent;
+            white-space: pre; transition: 0.1s;
+        }
+
+        .code-line.active {
+            background-color: rgba(234, 179, 8, 0.15);
+            border-left: 4px solid var(--highlight);
+            color: #f8fafc; font-weight: bold;
+        }
+        
+        .status-text {
+            text-align: center; color: var(--highlight);
+            font-weight: bold; margin-bottom: 20px; font-size: 16px; height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Vizualizator Array C++ PRO • Viteză Mărită & Operații Complexe</h2>
+    
+    <div class="container">
+        <div class="panel controls">
+            <h3>Operații Array (Index 1-based)</h3>
+            
+            <div class="control-group">
+                <input type="number" id="valInsM" placeholder="Val" value="7">
+                <input type="number" id="idxInsM" placeholder="Poz" value="2">
+                <input type="number" id="kIns" placeholder="K buc" value="3" title="Câte elemente?">
+                <button class="btn-add" onclick="startInsertMultiple()">Inserare K elem.</button>
+            </div>
+            
+            <div class="control-group">
+                <input type="number" id="idxDelM" placeholder="Poz" value="2">
+                <input type="number" id="kDel" placeholder="K buc" value="2" title="Câte elemente?">
+                <button class="btn-del" onclick="startDeleteMultiple()">Ștergere K elem.</button>
+            </div>
+            
+            <div class="control-group">
+                <button class="btn-special" onclick="startInsertDouble()">Inserare Dublu după Par</button>
+            </div>
+
+            <div class="control-group">
+                <button class="btn-del" onclick="startDeleteEvens()">Ștergere Toate Parele</button>
+            </div>
+
+            <button class="btn-action" onclick="resetArray()">Resetează Array</button>
+            <div style="margin-top: 5px; color:#94a3b8; font-size:14px; text-align:center;">
+                n curent = <span id="n-val" style="color:white; font-weight:bold;">4</span> / 15 (MAX)
+            </div>
+        </div>
+
+        <div class="panel">
+            <h3>Cod C++ Executat Live</h3>
+            <div class="code-panel" id="codePanel">
+                <div class="code-line">// Alege o operație din stânga</div>
+                <div class="code-line">// Animațiile sunt acum mult mai rapide!</div>
+            </div>
+        </div>
+
+        <div class="visualization">
+            <div class="status-text" id="statusText">Așteptare comenzi...</div>
+            <div class="array-container" id="arrayContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let arr = [null, 5, 8, 3, 10]; 
+        let n = 4;
+        const MAX_SIZE = 15;
+        const container = document.getElementById('arrayContainer');
+        const codePanel = document.getElementById('codePanel');
+        const statusText = document.getElementById('statusText');
+        let isAnimating = false;
+
+        // TIMPI REDUȘI PENTRU VITEZĂ (în milisecunde)
+        const T_READ = 400;   // Timp citire cod
+        const T_MOVE = 300;   // Timp mutare casetă
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        function getLeftPos(index) {
+            const startX = 20; 
+            return startX + (index - 1) * (55 + 10); // var(--box-size) + var(--box-gap)
+        }
+
+        function renderBoxes() {
+            container.innerHTML = '';
+            for(let i = 1; i <= n; i++) {
+                createDOMBox(i, arr[i]);
+            }
+            document.getElementById('n-val').innerText = n;
+        }
+
+        function createDOMBox(index, value) {
+            const box = document.createElement('div');
+            box.className = 'array-box';
+            box.id = `box-${index}`;
+            box.style.left = `${getLeftPos(index)}px`;
+            box.innerHTML = `<div class="index-label">${index}</div><div class="val-text">${value}</div>`;
+            container.appendChild(box);
+            return box;
+        }
+
+        function setCode(lines) {
+            codePanel.innerHTML = lines.map((line, idx) => `<div id="line-${idx}" class="code-line">${line}</div>`).join('');
+        }
+
+        function highlight(lineIdx, text = "") {
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            if(lineIdx >= 0) {
+                const line = document.getElementById(`line-${lineIdx}`);
+                if(line) {
+                    line.classList.add('active');
+                    line.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+            }
+            if(text) statusText.innerText = text;
+        }
+
+        function setUI(disabled) {
+            document.querySelectorAll('button').forEach(b => b.disabled = disabled);
+            isAnimating = disabled;
+        }
+
+        function syncArrayWithDOM() {
+            arr = [null];
+            for(let i = 1; i <= n; i++) {
+                let el = document.getElementById(`box-${i}`);
+                if(el) arr.push(parseInt(el.querySelector('.val-text').innerText));
+            }
+            document.getElementById('n-val').innerText = n;
+        }
+
+        // ================= INSERARE MULTIPLĂ (K ELEMENTE) =================
+        async function startInsertMultiple() {
+            if(isAnimating) return;
+            let val = parseInt(document.getElementById('valInsM').value);
+            let poz = parseInt(document.getElementById('idxInsM').value);
+            let k = parseInt(document.getElementById('kIns').value);
+            
+            if(isNaN(val) || isNaN(poz) || isNaN(k) || poz < 1 || poz > n + 1 || k <= 0) {
+                alert(`Date invalide!`); return;
+            }
+            if(n + k > MAX_SIZE) { alert(`Nu este loc pentru ${k} elemente! MAX este ${MAX_SIZE}.`); return; }
+
+            setUI(true);
+            setCode([
+                "void inserareMultipla(int arr[], int &n, int poz, int k, int val) {", // 0
+                "    for (int i = n; i >= poz; i--) {",                                // 1
+                "        arr[i + k] = arr[i];",                                        // 2
+                "    }",                                                               // 3
+                "    for (int i = 0; i < k; i++) {",                                   // 4
+                "        arr[poz + i] = val;",                                         // 5
+                "    }",                                                               // 6
+                "    n = n + k;",                                                      // 7
+                "}"                                                                    // 8
+            ]);
+
+            highlight(0, `Apel funcție: Inserăm ${k} elemente de la poziția ${poz}`); await sleep(T_READ);
+
+            // 1. Shiftare la dreapta cu K poziții
+            for (let i = n; i >= poz; i--) {
+                highlight(1, `for(i=${i} >= ${poz})`); await sleep(T_MOVE);
+                highlight(2, `arr[${i + k}] = arr[${i}]`);
+                
+                const boxToMove = document.getElementById(`box-${i}`);
+                boxToMove.id = `box-${i + k}`;
+                boxToMove.querySelector('.index-label').innerText = i + k;
+                boxToMove.style.left = `${getLeftPos(i + k)}px`;
+                await sleep(T_MOVE);
+            }
+
+            // 2. Inserare K elemente
+            for (let i = 0; i < k; i++) {
+                highlight(4, `Inserăm elementul ${i+1} din ${k}`); await sleep(T_MOVE);
+                highlight(5, `arr[${poz + i}] = ${val}`);
+                
+                let newBox = createDOMBox(poz + i, val);
+                newBox.classList.add('mark-new');
+                await sleep(T_MOVE);
+                newBox.classList.remove('mark-new');
+            }
+
+            highlight(7, `n devine ${n + k}`);
+            n += k;
+            syncArrayWithDOM();
+            await sleep(T_READ);
+            highlight(8, "Inserare multiplă finalizată.");
+            setUI(false);
+        }
+
+        // ================= ȘTERGERE MULTIPLĂ (K ELEMENTE) =================
+        async function startDeleteMultiple() {
+            if(isAnimating) return;
+            let poz = parseInt(document.getElementById('idxDelM').value);
+            let k = parseInt(document.getElementById('kDel').value);
+            
+            if(isNaN(poz) || isNaN(k) || poz < 1 || poz > n || k <= 0 || (poz + k - 1 > n)) {
+                alert(`Date invalide sau K depășește marginea array-ului!`); return;
+            }
+
+            setUI(true);
+            setCode([
+                "void stergereMultipla(int arr[], int &n, int poz, int k) {", // 0
+                "    for (int i = poz; i <= n - k; i++) {",                   // 1
+                "        arr[i] = arr[i + k];",                               // 2
+                "    }",                                                      // 3
+                "    n = n - k;",                                             // 4
+                "}"                                                           // 5
+            ]);
+
+            highlight(0, `Ștergem ${k} elemente de la poziția ${poz}`); await sleep(T_READ);
+
+            // Marcăm vizual elementele care dispar
+            for(let i = 0; i < k; i++) {
+                let box = document.getElementById(`box-${poz + i}`);
+                box.classList.add('mark-delete');
+            }
+            await sleep(T_READ);
+            for(let i = 0; i < k; i++) {
+                let box = document.getElementById(`box-${poz + i}`);
+                box.style.opacity = '0'; // Le ascundem
+            }
+
+            // Shiftare la stânga
+            for (let i = poz; i <= n - k; i++) {
+                highlight(1, `for(i=${i} <= ${n - k})`); await sleep(T_MOVE);
+                highlight(2, `arr[${i}] = arr[${i + k}]`);
+                
+                const boxToMove = document.getElementById(`box-${i + k}`);
+                boxToMove.id = `box-${i}`;
+                boxToMove.querySelector('.index-label').innerText = i;
+                boxToMove.style.left = `${getLeftPos(i)}px`;
+                await sleep(T_MOVE);
+            }
+
+            highlight(4, `n devine ${n - k}`);
+            for(let i = 0; i < k; i++) {
+                // Curățăm DOM-ul de elementele fantomă
+                let oldBox = document.getElementById(`box-${n - i}`);
+                if(oldBox && oldBox.style.opacity === '0') oldBox.remove();
+            }
+            n -= k;
+            syncArrayWithDOM();
+            await sleep(T_READ);
+            highlight(5, "Ștergere multiplă finalizată.");
+            setUI(false);
+        }
+
+        // ================= INSERARE DUBLU DUPĂ PAR =================
+        async function startInsertDouble() {
+            if(isAnimating) return;
+            setUI(true);
+            setCode([
+                "int i = 1;",                                 // 0
+                "while (i <= n) {",                           // 1
+                "    if (arr[i] % 2 == 0) {",                 // 2
+                "        for (int j = n; j >= i + 1; j--) {", // 3
+                "            arr[j + 1] = arr[j];",           // 4
+                "        }",                                  // 5
+                "        arr[i + 1] = arr[i] * 2;",           // 6
+                "        n++;",                               // 7
+                "        i = i + 2;",                         // 8
+                "    } else {",                               // 9
+                "        i++;",                               // 10
+                "    }",                                      // 11
+                "}"                                           // 12
+            ]);
+
+            let i = 1;
+            highlight(0, "i = 1"); await sleep(T_READ);
+
+            while (i <= n) {
+                if(n >= MAX_SIZE) { alert("Array plin! Mă opresc din adăugat."); break; }
+                
+                highlight(1, `while (${i} <= ${n})`); await sleep(T_MOVE);
+                
+                const currentBox = document.getElementById(`box-${i}`);
+                currentBox.classList.add('mark-check');
+                highlight(2, `Este arr[${i}] (${arr[i]}) număr par?`); await sleep(T_READ);
+
+                if (arr[i] % 2 === 0) {
+                    currentBox.classList.remove('mark-check');
+                    highlight(3, `Este PAR! Creăm spațiu după el (la poziția ${i+1})`); await sleep(T_MOVE);
+                    
+                    // Shiftare la dreapta
+                    for (let j = n; j >= i + 1; j--) {
+                        highlight(4, `arr[${j + 1}] = arr[${j}]`);
+                        const boxToMove = document.getElementById(`box-${j}`);
+                        boxToMove.id = `box-${j + 1}`;
+                        boxToMove.querySelector('.index-label').innerText = j + 1;
+                        boxToMove.style.left = `${getLeftPos(j + 1)}px`;
+                        await sleep(T_MOVE);
+                    }
+
+                    highlight(6, `Inserăm dublul (${arr[i] * 2}) la poziția ${i + 1}`);
+                    let newBox = createDOMBox(i + 1, arr[i] * 2);
+                    newBox.classList.add('mark-new');
+                    await sleep(T_READ);
+                    newBox.classList.remove('mark-new');
+
+                    n++;
+                    syncArrayWithDOM();
+                    
+                    highlight(8, "Sărim peste elementul abia inserat: i = i + 2");
+                    i += 2;
+                    await sleep(T_READ);
+                } else {
+                    highlight(9, "Este IMPAR. Trecem mai departe."); await sleep(T_MOVE);
+                    currentBox.classList.remove('mark-check');
+                    highlight(10, "i = i + 1");
+                    i++;
+                    await sleep(T_MOVE);
+                }
+            }
+
+            highlight(12, "Algoritm finalizat!");
+            setUI(false);
+        }
+
+        // ================= ȘTERGERE PARE (Index 1) - Adaptat pentru viteză =================
+        async function startDeleteEvens() {
+            if(isAnimating) return;
+            setUI(true);
+            setCode([
+                "int i = 1;",
+                "while (i <= n) {",
+                "    if (arr[i] % 2 == 0) {",
+                "        for (int j = i; j < n; j++) {",
+                "            arr[j] = arr[j + 1];",
+                "        }",
+                "        n--;",
+                "    } else {",
+                "        i++;",
+                "    }",
+                "}"
+            ]);
+
+            let i = 1;
+            while (i <= n) {
+                const currentBox = document.getElementById(`box-${i}`);
+                currentBox.classList.add('mark-check');
+                highlight(2, `Este ${arr[i]} par?`); await sleep(T_READ);
+
+                if (arr[i] % 2 === 0) {
+                    currentBox.classList.remove('mark-check');
+                    currentBox.classList.add('mark-delete');
+                    highlight(3, "Este par! Shiftăm stânga."); await sleep(T_MOVE);
+                    currentBox.style.opacity = '0';
+
+                    for (let j = i; j < n; j++) {
+                        highlight(4, `arr[${j}] = arr[${j + 1}]`);
+                        const boxToMove = document.getElementById(`box-${j + 1}`);
+                        boxToMove.id = `box-${j}`;
+                        boxToMove.querySelector('.index-label').innerText = j;
+                        boxToMove.style.left = `${getLeftPos(j)}px`;
+                        await sleep(T_MOVE);
+                    }
+
+                    n--;
+                    currentBox.remove();
+                    syncArrayWithDOM();
+                    highlight(6, "n-- (Atenție, 'i' rămâne la fel!)"); await sleep(T_READ);
+                } else {
+                    currentBox.classList.remove('mark-check');
+                    highlight(8, "Nu e par. i++");
+                    i++;
+                    await sleep(T_MOVE);
+                }
+            }
+            highlight(10, "Finalizat.");
+            setUI(false);
+        }
+
+        function resetArray() {
+            if(isAnimating) return;
+            arr = [null, 5, 8, 3, 10]; n = 4;
+            renderBoxes();
+            setCode(["// Gata de acțiune!"]);
+            highlight(-1, "Array resetat.");
+        }
+
+        window.onload = renderBoxes;
+    </script>
+</body>
+</html>
